@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RDPTerminal</title>
+  <link rel="stylesheet" href="/rdpterminal.css">
+  <script src="/vendor/guacamole.js" defer></script>
+  <script src="/navigator.js" defer></script>
+  <script src="/drawer.js" defer></script>
+  <script src="/desktop.js" defer></script>
+  <script src="/documentation.js" defer></script>
+  <script src="/rdpterminal.js" defer></script>
+  <script src="/backup.js" defer></script>
+</head>
+<body>
+  <div class="shell">
+    <aside class="navigator" id="navigator" aria-label="Workspace navigator">
+      <div class="tools" role="group" aria-label="Management">
+        <button type="button" class="icon" aria-label="Machines" title="Machines" aria-expanded="false" aria-controls="configuration" data-quick-tab="targets">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v12H4zm4 16h8m-4-4v4"/></svg>
+        </button>
+        <button type="button" class="icon" aria-label="Settings" title="Settings" aria-expanded="false" aria-controls="configuration" data-quick-tab="settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M8 4v4m8 2v4m-6 2v4"/></svg>
+        </button>
+        <button type="button" class="icon" aria-label="Log" title="Activity log" aria-expanded="false" aria-controls="configuration" data-quick-tab="activity">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h8l4 4v14H6zm8 0v5h5M9 12h6m-6 4h6"/></svg>
+        </button>
+      </div>
+      <div class="navigator-scroll">
+        <h2 class="section-label" id="machine-label">Machines</h2>
+        <nav id="targets" aria-labelledby="machine-label"></nav>
+        <h2 class="section-label" id="website-label">Links</h2>
+        <nav id="websites" aria-labelledby="website-label"></nav>
+      </div>
+      <div class="session-tools">
+        <button type="button" class="icon" aria-label="Documentation" title="Documentation" aria-expanded="false" aria-controls="configuration" data-quick-tab="documentation">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5m0-8h.01"/></svg>
+        </button>
+        <button type="button" class="icon" aria-label="Disconnect all" title="Disconnect all" id="disconnect-all" disabled>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h14v10H3zm4 13h6m-3-3v3m9-9h2v12h-6M7 7l6 4m0-4-6 4"/></svg>
+        </button>
+      </div>
+      <div class="sign-out">
+        <button type="button" class="icon" aria-label="Log out" title="Log out" id="logout">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 5H5v14h5m4-4 4-3-4-3m-5 3h9"/></svg>
+        </button>
+      </div>
+    </aside>
+    <div id="navigator-divider" role="separator" tabindex="0" aria-label="Resize navigator"
+         aria-orientation="vertical" aria-controls="navigator"></div>
+    <div class="workspace" id="workspace">
+      <main class="desktop" id="desktop" aria-label="Workspace">
+        <div id="rdp-surface" class="surface" aria-label="Remote display" data-target-id=""></div>
+        <p id="rdp-state" role="status" hidden></p>
+      </main>
+      <section id="configuration" class="drawer" aria-label="Configuration" data-mode="closed" hidden>
+        <div id="drawer-divider" class="resize-handle" role="separator" tabindex="0" aria-label="Resize configuration drawer"
+             aria-orientation="horizontal" aria-controls="drawer-content"></div>
+        <header class="drawer-header">
+          <h2>Configuration</h2>
+          <div class="drawer-controls">
+            <button type="button" id="drawer-minimize" aria-label="Minimize drawer" title="Minimize drawer"><span aria-hidden="true">−</span></button>
+            <button type="button" id="drawer-maximize" aria-label="Maximize drawer" title="Maximize drawer"><span aria-hidden="true">□</span></button>
+            <button type="button" id="drawer-close" aria-label="Close drawer" title="Close drawer"><span aria-hidden="true">×</span></button>
+          </div>
+        </header>
+        <div class="drawer-tabs" role="tablist" aria-label="Configuration tabs">
+          <button type="button" role="tab" id="tab-targets" aria-controls="config-targets" aria-selected="true" tabindex="0" data-tab="targets">Machines</button>
+          <button type="button" role="tab" id="tab-websites" aria-controls="config-websites" aria-selected="false" tabindex="-1" data-tab="websites">Links</button>
+          <button type="button" role="tab" id="tab-settings" aria-controls="settings" aria-selected="false" tabindex="-1" data-tab="settings">Settings</button>
+          <button type="button" role="tab" id="tab-activity" aria-controls="activity" aria-selected="false" tabindex="-1" data-tab="activity">Log</button>
+          <button type="button" role="tab" id="tab-documentation" aria-controls="documentation" aria-selected="false" tabindex="-1" data-tab="documentation">Documentation</button>
+        </div>
+        <div id="drawer-content" class="drawer-content">
+          <section id="config-targets" class="machines-panel" role="tabpanel" aria-labelledby="tab-targets" tabindex="0">
+            <div class="table-panel">
+              <div id="table-targets" class="table-scroll">
+                <table class="records">
+                  <thead><tr><th scope="col">Name</th><th scope="col">Host/IP</th><th scope="col">Port</th><th scope="col">MAC address</th><th scope="col" class="monitoring-config">Ping</th><th scope="col" class="monitoring-config">NetAlertX</th><th scope="col">Actions</th></tr></thead>
+                  <tbody id="manage-targets"></tbody>
+                </table>
+              </div>
+              <div class="table-footer">
+                <div class="resize-handle table-divider" role="separator" tabindex="0" aria-label="Resize Machines table"
+                     aria-orientation="horizontal" aria-controls="table-targets" data-resize-table="targets"></div>
+                <div class="table-actions">
+                  <button type="button" class="add-record" data-add="targets" aria-label="Add target" title="Add target">+</button>
+                </div>
+                <form id="target-form" method="post" data-record hidden>
+                  <h2 data-form-title></h2>
+                  <div class="form-columns">
+                    <div class="field-group">
+                      <label>Display name <input name="name" required maxlength="100"></label>
+                      <div class="field-pair">
+                        <label>Host or IP address <input name="host" required maxlength="255"></label>
+                        <label>RDP port <input name="port" type="number" required min="1" max="65535" value="3389"></label>
+                      </div>
+                    </div>
+                    <div class="field-group">
+                      <div class="field-pair">
+                        <label>Username <input name="username" required maxlength="255" autocomplete="off"></label>
+                        <label>Domain (optional) <input name="domain" maxlength="255"></label>
+                      </div>
+                      <label>Password (optional) <input name="password" type="password" maxlength="1024" autocomplete="new-password" aria-describedby="password-hint"></label>
+                      <p id="password-hint" hidden>A password is stored. Leave blank to keep it.</p>
+                      <label class="check" id="clear-password" hidden><input name="clear_password" type="checkbox"> Remove stored password</label>
+                      <label class="check"><input name="ignore_certificate" type="checkbox"> Allow an unverified RDP certificate</label>
+                    </div>
+                    <fieldset class="graphics-options" aria-describedby="graphics-hint">
+                      <legend>Graphics</legend>
+                      <label class="check"><input name="font_smoothing" type="checkbox" checked> Font smoothing</label>
+                      <label class="check"><input name="gfx_enabled" type="checkbox" checked> RDP graphics pipeline (GFX)</label>
+                      <label class="check"><input name="desktop_background" type="checkbox" checked> Desktop background</label>
+                      <p id="graphics-hint">Disconnect and reconnect this target to apply changes.</p>
+                    </fieldset>
+                    <fieldset class="availability-options field-group">
+                      <legend>Availability / Monitoring</legend>
+                      <div class="check">
+                        <label class="check"><input name="monitor_ping" type="checkbox"> Ping</label>
+                        <label class="check"><input name="monitor_netalertx" type="checkbox"> NetAlertX</label>
+                      </div>
+                      <label>MAC address (optional) <input name="mac_address" maxlength="32" placeholder="00:1A:2B:3C:4D:5E" spellcheck="false"></label>
+                      <div><button type="button" id="retrieve-mac">Retrieve MAC</button></div>
+                      <p id="mac-result" role="status" hidden></p>
+                    </fieldset>
+                    <fieldset class="availability-options field-group">
+                      <legend>Wake on LAN</legend>
+                      <div class="field-pair">
+                        <label>Broadcast IPv4 address (optional) <input name="wake_broadcast" maxlength="15" placeholder="192.168.1.255" spellcheck="false"></label>
+                        <label>UDP port <input name="wake_port" type="number" required min="1" max="65535" value="9"></label>
+                      </div>
+                      <p class="wake-help">Wake on LAN uses the machine’s MAC address. Leave the broadcast address blank to disable sending.</p>
+                      <p id="legacy-wake-conflict" class="wake-help" hidden>Conflicting legacy destinations are retained in backups. Enter the correct broadcast address and port to configure this machine.</p>
+                    </fieldset>
+                  </div>
+                  <div class="form-actions">
+                    <button type="submit">Save target</button>
+                    <button type="button" data-cancel>Cancel</button>
+                    <button type="button" class="delete" data-delete>Delete target</button>
+                  </div>
+                  <p class="error" data-form-error role="alert" hidden></p>
+                </form>
+              </div>
+            </div>
+          </section>
+          <section id="config-websites" class="table-panel" role="tabpanel" aria-labelledby="tab-websites" tabindex="0" hidden>
+            <div id="table-websites" class="table-scroll">
+              <table class="records">
+                <thead><tr><th scope="col">Name</th></tr></thead>
+                <tbody id="manage-websites"></tbody>
+              </table>
+            </div>
+            <div class="table-footer">
+              <div class="resize-handle table-divider" role="separator" tabindex="0" aria-label="Resize Links table"
+                   aria-orientation="horizontal" aria-controls="table-websites" data-resize-table="websites"></div>
+              <button type="button" class="add-record" data-add="websites" aria-label="Add link" title="Add link">+</button>
+              <form id="website-form" method="post" data-record hidden>
+                <h2 data-form-title></h2>
+                <label>Display name <input name="name" required maxlength="100"></label>
+                <label>HTTP or HTTPS URL <input name="url" type="url" required maxlength="2048" placeholder="https://"></label>
+                <div class="form-actions">
+                  <button type="submit">Save link</button>
+                  <button type="button" data-cancel>Cancel</button>
+                  <button type="button" class="delete" data-delete>Delete link</button>
+                </div>
+                <p class="error" data-form-error role="alert" hidden></p>
+              </form>
+            </div>
+          </section>
+          <section id="settings" role="tabpanel" aria-labelledby="tab-settings" tabindex="0" hidden>
+            <form id="settings-form" method="post">
+              <fieldset class="settings-group">
+                <legend>Appearance</legend>
+                <label class="theme-setting">Theme <select name="theme"><option value="dark">Dark</option><option value="light">Light</option></select></label>
+              </fieldset>
+              <div class="listener-monitoring">
+                <fieldset class="settings-group">
+                  <legend>Application listener</legend>
+                  <div class="field-pair">
+                    <label>Bind address <input name="bind_host" required maxlength="254" spellcheck="false" value="0.0.0.0"></label>
+                    <label>TCP port <input name="bind_port" type="number" required min="1" max="65535" value="3320"></label>
+                  </div>
+                  <p id="effective-listener"></p>
+                  <p id="pending-listener" hidden></p>
+                  <p>CLI and environment overrides win at startup. Set Docker’s published port in Compose. Restarting ends active RDP connections.</p>
+                </fieldset>
+                <fieldset class="settings-group">
+                  <legend>Availability monitoring</legend>
+                  <div class="intervals">
+                    <label><span>Ping interval (seconds)</span> <input name="ping_interval" type="number" required min="5" max="3600" value="30"></label>
+                    <label><span>NetAlertX interval (seconds)</span> <input name="netalertx_interval" type="number" required min="15" max="3600" value="60"></label>
+                  </div>
+                </fieldset>
+              </div>
+              <fieldset class="settings-group">
+                <legend>NetAlertX integration</legend>
+                <div class="netalertx-fields">
+                  <div class="field-group">
+                    <label>NetAlertX API base URL <input name="netalertx_url" type="url" maxlength="2048" spellcheck="false" placeholder="https://netalertx.example.net"></label>
+                    <p id="netalertx-http-warning" hidden>HTTP sends the bearer token unencrypted. Use only on a trusted private network.</p>
+                  </div>
+                  <div class="field-group">
+                    <label>NetAlertX bearer token <input name="netalertx_token" type="password" maxlength="2048" autocomplete="new-password" aria-describedby="netalertx-token-hint"></label>
+                    <p id="netalertx-token-hint" hidden>A token is stored. Leave the field blank to keep it.</p>
+                    <label class="check" id="clear-netalertx-token" hidden><input name="clear_netalertx_token" type="checkbox"> Clear stored token</label>
+                  </div>
+                </div>
+                <div><button type="button" id="test-netalertx">Test Connection</button></div>
+                <p id="netalertx-result" role="status" hidden></p>
+              </fieldset>
+              <div class="form-actions"><button type="submit">Save settings</button></div>
+              <p id="settings-error" class="error" role="alert" hidden></p>
+            </form>
+            <fieldset class="settings-group backup-settings">
+              <legend>Backup and restore</legend>
+              <p>Download a passphrase-protected copy of saved configuration or replace it from a compatible backup.</p>
+              <div class="form-actions">
+                <button type="button" id="download-backup">Download backup</button>
+                <button type="button" id="restore-backup">Restore backup</button>
+              </div>
+            </fieldset>
+          </section>
+          <section id="activity" role="tabpanel" aria-labelledby="tab-activity" tabindex="0" hidden>
+            <div class="log-controls">
+              <button type="button" id="refresh-activity">Refresh</button>
+            </div>
+            <ul id="activity-list" aria-label="Recent activity"></ul>
+          </section>
+          <section id="documentation" role="tabpanel" aria-labelledby="tab-documentation" hidden>
+            <nav id="documentation-menu" aria-label="Documentation contents"></nav>
+            <div id="documentation-reader" role="region" aria-label="Documentation reader" tabindex="0">
+              <p id="documentation-status" role="status"></p>
+            </div>
+          </section>
+        </div>
+      </section>
+    </div>
+    <div id="overlay" hidden></div>
+    <div class="context" id="context" role="menu" aria-label="Item actions" hidden></div>
+    <p id="notice" class="notice" role="status" hidden></p>
+  </div>
+  <dialog id="backup-dialog" aria-labelledby="backup-title">
+    <form id="backup-form" method="post" autocomplete="off">
+      <h2 id="backup-title"></h2>
+      <p data-download>Choose a separate passphrase. You will need it to recover your configuration.</p>
+      <p data-restore>This replaces all saved machines, shortcuts, Wake-on-LAN settings, other settings and credentials. Disconnect all RDP sessions before restoring.</p>
+      <p data-restore>The restore can change the administrator password. Restored listener settings take effect at restart, subject to startup overrides. You may need to update your URL or reverse proxy.</p>
+      <label data-restore>Backup file <input name="file" type="file" accept=".rdpbackup,application/octet-stream"></label>
+      <label>Backup passphrase <input name="passphrase" type="password" maxlength="1024" required autocomplete="new-password"></label>
+      <label data-download>Confirm backup passphrase <input name="confirmation" type="password" maxlength="1024" autocomplete="new-password"></label>
+      <label data-restore>Current administrator password <input name="admin_password" type="password" maxlength="1024" autocomplete="off"></label>
+      <label data-restore class="check"><input name="replace" type="checkbox"> I confirm complete configuration replacement.</label>
+      <p id="backup-error" class="error" role="alert" hidden></p>
+      <div class="form-actions">
+        <button type="submit" id="backup-submit"></button>
+        <button type="button" data-close-dialog>Cancel</button>
+      </div>
+    </form>
+    <section id="backup-restored" hidden>
+      <h2 id="backup-restored-title">Configuration restored</h2>
+      <p>Sign in with the administrator password from the backed-up installation. The current listener stays active until restart.</p>
+      <a href="/login" id="backup-sign-in">Sign in</a>
+    </section>
+  </dialog>
+  <template id="machine-icons">
+    <svg data-icon="connect" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H3zm5 17h8m-4-4v4m-2-13 4 3-4 3z"/></svg>
+    <svg data-icon="wake" viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-7 11h6l-1 9 7-12h-6z"/></svg>
+    <svg data-icon="edit" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 15 11-11 4 4L9 19l-5 1zm9-9 4 4"/></svg>
+    <svg data-icon="delete" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16m-13 0 1 13h8l1-13M9 7V4h6v3m-5 4v5m4-5v5"/></svg>
+  </template>
+  <template id="globe"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></svg></template>
+</body>
+</html>

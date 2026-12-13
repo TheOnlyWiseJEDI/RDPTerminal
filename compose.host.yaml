@@ -1,0 +1,14 @@
+# Linux host networking for the application, with guacd still on the project bridge.
+services:
+  rdpterminal:
+    network_mode: host
+    ports: !reset []
+    sysctls: !reset {}
+    environment:
+      RDPTERMINAL_HOST: ${RDPTERMINAL_PUBLISH_ADDRESS:-127.0.0.1}
+      RDPTERMINAL_PORT: "${RDPTERMINAL_PUBLISH_PORT:-3320}"
+      RDPTERMINAL_GUACD_HOST: 127.0.0.1
+      RDPTERMINAL_GUACD_PORT: "${RDPTERMINAL_GUACD_LOOPBACK_PORT:-4823}"
+  guacd:
+    ports:
+      - "127.0.0.1:${RDPTERMINAL_GUACD_LOOPBACK_PORT:-4823}:4822"

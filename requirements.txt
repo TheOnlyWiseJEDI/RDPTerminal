@@ -1,0 +1,3 @@
+cryptography>=51.0.1,<52
+wsproto>=1.3,<2
+markdown-it-py>=4,<5

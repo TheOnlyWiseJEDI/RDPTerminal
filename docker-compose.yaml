@@ -1,0 +1,70 @@
+name: rdpterminal
+services:
+  rdpterminal:
+    image: rdpterminal:1.0.0
+    pull_policy: never
+    build: .
+    init: true
+    restart: "on-failure:3"
+    stop_grace_period: 30s
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    sysctls:
+      net.ipv4.ping_group_range: "1000 1000"
+    environment:
+      RDPTERMINAL_DATA_DIR: /data
+      RDPTERMINAL_HOST: 0.0.0.0
+      RDPTERMINAL_PORT: "3320"
+      RDPTERMINAL_GUACD_HOST: guacd
+      RDPTERMINAL_GUACD_PORT: "4822"
+      RDPTERMINAL_SECURE_COOKIE: ${RDPTERMINAL_SECURE_COOKIE:-0}
+      RDPTERMINAL_ORIGINS: ${RDPTERMINAL_ORIGINS:-}
+      RDPTERMINAL_TRANSPORT_DEBUG: ${RDPTERMINAL_TRANSPORT_DEBUG:-0}
+    ports:
+      - target: 3320
+        published: "${RDPTERMINAL_PUBLISH_PORT:-3320}"
+        host_ip: ${RDPTERMINAL_PUBLISH_ADDRESS:-0.0.0.0}
+    volumes:
+      - type: bind
+        source: ${RDPTERMINAL_DATA_DIR:-./data}
+        target: /data
+        bind:
+          create_host_path: false
+    depends_on:
+      guacd:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >
+          import http.client, os, sys;
+          host = os.environ["RDPTERMINAL_HOST"];
+          port = int(os.environ["RDPTERMINAL_PORT"]);
+          conn = http.client.HTTPConnection("127.0.0.1" if host == "0.0.0.0" else host, port, timeout=2);
+          conn.request("GET", "/login");
+          sys.exit(conn.getresponse().status != 200)
+      interval: 10s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
+
+  guacd:
+    image: guacamole/guacd:1.6.0
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      LOG_LEVEL: warning
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "4822"]
+      interval: 5s
+      timeout: 2s
+      start_period: 5s
+      retries: 6
