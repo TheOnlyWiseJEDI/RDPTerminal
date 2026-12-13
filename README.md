@@ -1,6 +1,12 @@
+<p align="center">
+  <img src="rdptlogo.png" width="350" alt="RDPTerminal">
+</p>
+
+<p align="center"><em>One Portable Terminal, Multiple Desktops.</em></p>
+
 # RDPTerminal
 
-RDPTerminal is a browser workspace for one administrator to connect to multiple Remote Desktop (RDP) machines. Switch between live desktops or close your browser and return later. Connections stay open on the RDPTerminal server.
+RDPTerminal puts your remote desktops in a browser. It keeps RDP connections running on the server so you can switch desktops, close the browser, or return from another device.
 
 - Use fullscreen and copy plain text between your browser and remote desktops.
 - Save web links that open in local browser tabs.
