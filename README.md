@@ -8,10 +8,19 @@
 
 RDPTerminal puts your remote desktops in a browser. It keeps RDP connections running on the server so you can switch desktops, close the browser, or return from another device.
 
+If you keep multiple RDP connections open, this is the app for you. If you want portability this is your solution.
+
 - Use fullscreen and copy plain text between your browser and remote desktops.
-- Save web links that open in local browser tabs.
-- Optionally monitor machines with Ping or NetAlertX and wake supported machines with Wake-on-LAN.
+- Optionally monitor machine availability with Ping or use the NetAlertX API and wake supported machines with Wake-on-LAN.
 - Back up saved configuration and credentials in a portable, encrypted file.
+
+<p align="center">
+  <a href="screenshots/screenshot1.png"><img src="screenshots/screenshot1.png" width="32%"></a>
+  <a href="screenshots/screenshot2.png"><img src="screenshots/screenshot2.png" width="32%"></a>
+  <a href="screenshots/screenshot3.png"><img src="screenshots/screenshot3.png" width="32%"></a>
+</p>
+<p align="center"><sub>Click any screenshot to enlarge.</sub></p>
+
 
 ## Install with Docker Compose
 
