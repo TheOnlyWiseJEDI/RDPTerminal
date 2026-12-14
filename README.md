@@ -8,7 +8,7 @@
 
 RDPTerminal centralizes your remote desktops in a browser making access portable. It keeps RDP connections running on the server so you can switch close the browser, change seats or return from another location and resume working.
 
-RDPTerminal is especially ideal for IT professionals and Administrators who keep multiple RDP connections open. If your work takes you from computer to computer you need portability, with RDPTerminal you can simply login from any browser and pick up where you left off. No need to reconnect/sign-in to every desktop that you need access to as they all remain connected and ready they way you left them.
+RDPTerminal is especially ideal for IT professionals and Administrators who keep multiple RDP connections open. If your work takes you from computer to computer you need portability, with RDPTerminal you can simply login from any browser and pick up where you left off. No need to reconnect/sign-in to every desktop that you need access to as they all remain connected and ready the way you left them.
 
 - Use fullscreen
 - Copy/paste between your browser and remote desktops.
