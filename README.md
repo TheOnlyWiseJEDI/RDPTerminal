@@ -24,41 +24,107 @@ If you keep multiple RDP connections open, this is the app for you. If you want 
 
 ## Install with Docker Compose
 
-Install the versioned Docker Hub image `theonlywisejedi/rdpterminal:1.0.0` on Linux amd64 (x86-64). Use Docker Engine 28 or newer and a current Docker Compose plugin. You also need a browser and machines with Remote Desktop enabled that the Docker deployment can reach. Compose includes the guacd RDP gateway and keeps its unauthenticated port on the private project network in bridge mode. [Docker port publishing](https://docs.docker.com/engine/network/port-publishing/)
+**No source build, Git clone or Docker Hub login is required.** The public [RDPTerminal Docker Hub image](https://hub.docker.com/r/theonlywisejedi/rdpterminal) is available for Linux amd64 (x86-64). Use Docker Engine 28 or newer with a current Docker Compose plugin.
 
-1. Download [compose.release.yaml](compose.release.yaml) and [.env.example](.env.example) from the same GitHub revision and save them together in a deployment directory. Download [compose.host.yaml](compose.host.yaml) too if you need Linux host networking. During private-stage testing, use your authorized GitHub access to download the files and run `docker login` with an authorized Docker Hub account before pulling. Once the image is public, installation needs no Docker Hub login.
-2. From that directory, copy the template to `.env` if you don't already have one. Choose the persistent host bind directory using `RDPTERMINAL_DATA_DIR` (default `./data`). For a new install with the default path, run the following. Skip `chown` if the directory already belongs to UID and GID `1000:1000`. If Docker remaps user IDs, use the corresponding host IDs.
+### 1. Create your Compose file
 
-   ```sh
-   test -e .env || cp .env.example .env
-   install -d -m 0700 ./data
-   sudo chown 1000:1000 ./data
-   ```
+Create an empty installation directory and save the following as `docker-compose.yaml`. Alternatively, [download compose.release.yaml](https://raw.githubusercontent.com/TheOnlyWiseJEDI/RDPTerminal/1.0.0/compose.release.yaml) and save it with that filename. Only this file is required to get started; the optional `.env` file is for custom settings.
 
-3. Set the web endpoint and [HTTPS access](#https-access) in `.env` before starting. Review the resolved settings, pull both images, initialize the administrator password from an interactive terminal, and start the services. Enter and repeat a password of 8–1024 characters. Each new data directory needs initialization once.
+```yaml
+name: rdpterminal
+services:
+  rdpterminal:
+    image: theonlywisejedi/rdpterminal:1.0.0
+    init: true
+    restart: "on-failure:3"
+    stop_grace_period: 30s
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    sysctls:
+      net.ipv4.ping_group_range: "1000 1000"
+    environment:
+      RDPTERMINAL_DATA_DIR: /data
+      RDPTERMINAL_HOST: 0.0.0.0
+      RDPTERMINAL_PORT: "3320"
+      RDPTERMINAL_GUACD_HOST: guacd
+      RDPTERMINAL_GUACD_PORT: "4822"
+      RDPTERMINAL_SECURE_COOKIE: ${RDPTERMINAL_SECURE_COOKIE:-0}
+      RDPTERMINAL_ORIGINS: ${RDPTERMINAL_ORIGINS:-}
+      RDPTERMINAL_TRANSPORT_DEBUG: ${RDPTERMINAL_TRANSPORT_DEBUG:-0}
+    ports:
+      - target: 3320
+        published: "${RDPTERMINAL_PUBLISH_PORT:-3320}"
+        host_ip: ${RDPTERMINAL_PUBLISH_ADDRESS:-0.0.0.0}
+    volumes:
+      - type: bind
+        source: ${RDPTERMINAL_DATA_DIR:-./data}
+        target: /data
+        bind:
+          create_host_path: false
+    depends_on:
+      guacd:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - >
+          import http.client, os, sys;
+          host = os.environ["RDPTERMINAL_HOST"];
+          port = int(os.environ["RDPTERMINAL_PORT"]);
+          conn = http.client.HTTPConnection("127.0.0.1" if host == "0.0.0.0" else host, port, timeout=2);
+          conn.request("GET", "/login");
+          sys.exit(conn.getresponse().status != 200)
+      interval: 10s
+      timeout: 3s
+      start_period: 5s
+      retries: 3
 
-   ```sh
-   docker compose -f compose.release.yaml config
-   docker compose -f compose.release.yaml pull
-   docker compose -f compose.release.yaml run --rm --no-deps rdpterminal --init
-   docker compose -f compose.release.yaml up -d --wait
-   ```
+  guacd:
+    image: guacamole/guacd:1.6.0
+    restart: unless-stopped
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      LOG_LEVEL: warning
+    healthcheck:
+      test: ["CMD", "nc", "-z", "127.0.0.1", "4822"]
+      interval: 5s
+      timeout: 2s
+      start_period: 5s
+      retries: 6
+```
 
-4. Open the configured HTTPS address and sign in with that password. For direct HTTP with secure cookies off, open `http://127.0.0.1:3320` on the Docker host with the default bridge settings, or use your configured address and port. See [Getting started](docs/getting-started.md) to add your first machine.
+### 2. Initialize and start
 
-### Build from source
-
-The RDPTerminal 1.0.0 source includes `docker-compose.yaml` for local builds. Clone or extract the source, prepare `.env` and the data directory as above, and run these commands from the checkout.
+From the directory containing your new `docker-compose.yaml`, run these commands in order:
 
 ```sh
-docker compose -f docker-compose.yaml build
-docker compose -f docker-compose.yaml run --rm --no-deps rdpterminal --init
-docker compose -f docker-compose.yaml up -d --wait
+mkdir -p data
+sudo chown 1000:1000 data
+sudo chmod 700 data
+docker compose pull
+docker compose run --rm --no-deps rdpterminal --init
+docker compose up -d --wait
 ```
+
+Enter and confirm your administrator password (8–1024 characters) when prompted by `--init`. Initialization is required only once per new data directory, before starting the application. The data directory stores your settings, credentials and encryption key; keep it private and persistent. If Docker remaps user IDs, use the corresponding host IDs for ownership.
+
+Open `http://<docker-host-ip>:3320` in your browser and sign in with your password. See [Getting started](docs/getting-started.md) to add your first machine.
+
+The default configuration publishes HTTP on all IPv4 interfaces. Use direct HTTP only on a trusted or firewall-restricted network. For remote access, configure [HTTPS](#https-access). The guacd gateway stays on the private Compose network; connect only to trusted RDP servers. See the [deployment and security guide](docs/deployment.md#upstream-guacd-security) for upstream dependency limitations.
+
+For developers who want to build from source, see [DEVELOPMENT.md](DEVELOPMENT.md). The repository's source-build Compose file is not required for normal installation.
 
 ### Docker settings
 
-Keep installation values in `.env`. The bridge configuration listens at `0.0.0.0:3320` inside the container and publishes the web port at `0.0.0.0:3320` on the host by default. Plain HTTP on all interfaces is suitable only on trusted networks or where access is restricted by a firewall. HTTPS through a reverse proxy is strongly recommended for remote access. Saved **Application listener** fields have lower priority than Compose's listener settings.
+For the default installation, no `.env` file is needed. To customize the configuration, create `.env` beside your Compose file or use the provided [.env.example](.env.example) as a template. The bridge configuration listens at `0.0.0.0:3320` inside the container and publishes the web port at `0.0.0.0:3320` on the host by default. Plain HTTP on all interfaces is suitable only on trusted networks or where access is restricted by a firewall. HTTPS through a reverse proxy is strongly recommended for remote access. Saved **Application listener** fields have lower priority than Compose's listener settings.
 
 | Variable | Purpose |
 | --- | --- |
@@ -75,7 +141,7 @@ RDPTERMINAL_PUBLISH_ADDRESS=127.0.0.1
 RDPTERMINAL_PUBLISH_PORT=3330
 ```
 
-The optional Linux host-network override is useful for Wake-on-LAN when a broadcast cannot reach the LAN from the Docker bridge. Add `-f compose.host.yaml` after `-f compose.release.yaml` (or after `-f docker-compose.yaml` for a source build) in every Compose command. guacd stays on the project network and is published to the Docker host on loopback. If Ping needs permission in this mode, check that the host allows unprivileged ping for the app's group (GID 1000). [Linux host-network override](compose.host.yaml) · [Docker host networking](https://docs.docker.com/engine/network/drivers/host/)
+The optional Linux host-network override is useful for Wake-on-LAN when a broadcast cannot reach the LAN from the Docker bridge. Download [compose.host.yaml](compose.host.yaml) from the same release and use `docker compose -f docker-compose.yaml -f compose.host.yaml` instead of `docker compose` in every command. If you kept the original `compose.release.yaml` filename, use that filename for the first `-f` option. guacd stays on the project network and is published to the Docker host on loopback. If Ping needs permission in this mode, check that the host allows unprivileged ping for the app's group (GID 1000). [Linux host-network override](compose.host.yaml) · [Docker host networking](https://docs.docker.com/engine/network/drivers/host/)
 
 ### HTTPS access
 
@@ -133,14 +199,16 @@ Keep the persistent data directory and its contents together. It holds saved con
 
 Before updating, use **Settings → Backup and restore → Download backup**. Keep its passphrase separately. Plan for active RDP connections to end when the service restarts. See [Backup and restore](docs/backup-restore.md) for portable recovery.
 
-For a Docker Hub upgrade, download `compose.release.yaml` and any host-network override from the target version. Keep the existing `.env`, persistent bind directory, and Compose project name. Pull the versioned images and apply the update with the same file flags as at installation.
+For a Docker Hub upgrade, replace your `docker-compose.yaml` with the release Compose file for the desired version (and the matching host-network override, if used). Keep your existing data directory, optional `.env` file and Compose project name. Run:
 
 ```sh
-docker compose -f compose.release.yaml pull
-docker compose -f compose.release.yaml up -d --wait
+docker compose pull
+docker compose up -d --wait
 ```
 
-For a source-build upgrade, update the source and run `docker compose -f docker-compose.yaml build` followed by `docker compose -f docker-compose.yaml up -d --wait`. Include the host-network override in both commands if you use it.
+Use the same Compose file flags as at installation if you kept the original filename or use host networking. Do not initialize the password again when reusing existing data.
+
+Source-build updates are documented in [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## User guide
 
