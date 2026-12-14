@@ -12,6 +12,15 @@ The browser checks the certificate for the RDPTerminal website. Separately, each
 
 Debian Bookworm's `iputils-ping` remains affected by CVE-2025-47268. A crafted ICMP Echo Reply can disrupt Ping or produce incorrect measurements. Availability monitoring is optional and advisory. This issue applies to the Ping check when it is enabled. [Debian security tracker](https://security-tracker.debian.org/tracker/CVE-2025-47268)
 
+## Upstream guacd security
+
+RDPTerminal uses the official `guacamole/guacd:1.6.0` image, which bundles FreeRDP 2.11.7 and uses Alpine Linux 3.18. Alpine 3.18 reached the end of regular support on May 9, 2025. [Apache Guacamole 1.6.0 release](https://guacamole.apache.org/releases/1.6.0/) · [Apache image build](https://github.com/apache/guacamole-server/blob/1.6.0/Dockerfile) · [Alpine support dates](https://alpinelinux.org/releases/)
+
+- **CVE-2026-25941.** A malicious or compromised RDP server can trigger an out-of-bounds read in affected FreeRDP clients when the RDP graphics channel (GFX) is negotiated. The bundled version is affected, and the issue can cause a client crash or disclose memory. [FreeRDP advisory](https://github.com/FreeRDP/FreeRDP/security/advisories/GHSA-3546-x645-5cf8)
+- **CVE-2026-45700.** The FreeRDP advisory describes a planar bitmap decoder flaw affecting some third-party decoding integrations. Whether an RDP server can reach the affected path through this guacd build remains unverified. [FreeRDP advisory](https://github.com/FreeRDP/FreeRDP/security/advisories/GHSA-mpxh-8fq3-x8mh) · [Debian security tracker](https://security-tracker.debian.org/tracker/CVE-2026-45700)
+
+Connect only to trusted RDP targets and keep guacd inaccessible to untrusted clients. Reassess these findings when Apache publishes a new stable guacd image. [Apache Guacamole releases](https://guacamole.apache.org/releases/)
+
 ## Troubleshoot sign-in, connections and clipboard
 
 - **Sign-in fails or sends you back to the login page.** Open the configured HTTPS address. If the URL or cookie settings changed, clear cookies for the site and try again. Ask the administrator to check the configured origin and secure-cookie settings if the problem continues.
