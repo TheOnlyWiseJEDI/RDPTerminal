@@ -6,12 +6,14 @@
 
 # RDPTerminal
 
-RDPTerminal puts your remote desktops in a browser. It keeps RDP connections running on the server so you can switch desktops, close the browser, or return from another device.
+RDPTerminal centralizes your remote desktops in a browser making access portable. It keeps RDP connections running on the server so you can switch close the browser, change seats or return from another location and resume working.
 
-If you keep multiple RDP connections open, this is the app for you. If you want portability this is your solution.
+RDPTerminal is especially ideal for IT professionals and Administrators who keep multiple RDP connections open. If your work takes you from computer to computer you need portability, with RDPTerminal you can simply login from any browser and pick up where you left off. No need to reconnect/sign-in to every desktop that you need access to as they all remain connected and ready they way you left them.
 
-- Use fullscreen and copy plain text between your browser and remote desktops.
-- Optionally monitor machine availability with Ping or use the NetAlertX API and wake supported machines with Wake-on-LAN.
+- Use fullscreen
+- Copy/paste between your browser and remote desktops.
+- Optionally monitor machine availability with Ping or use the NetAlertX API
+- Wake supported machines with Wake-on-LAN.
 - Back up saved configuration and credentials in a portable, encrypted file.
 
 <p align="center">
