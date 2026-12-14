@@ -86,6 +86,7 @@ class ComposeTests(unittest.TestCase):
         self.assertEqual(web["volumes"][0]["type"], "bind")
         self.assertEqual(Path(web["volumes"][0]["source"]), ROOT / "data")
         self.assertEqual(web["volumes"][0]["target"], "/data")
+        self.assertIs(web["volumes"][0]["bind"]["create_host_path"], False)
         self.assertEqual(guacd["image"], "guacamole/guacd:1.6.0")
         self.assertFalse(guacd.get("ports"))
         self.assertEqual(config("docker-compose.yaml", env_file=".env.example"), bridge)
@@ -115,3 +116,21 @@ class ComposeTests(unittest.TestCase):
         self.assertEqual(host["rdpterminal"]["environment"]["RDPTERMINAL_GUACD_PORT"], "14823")
         self.assertEqual(host["guacd"]["ports"][0]["host_ip"], "127.0.0.1")
         self.assertEqual(host["guacd"]["ports"][0]["published"], "14823")
+
+        for source, extra_files, env_file, settings in (
+            (bridge, (), "/dev/null", {}),
+            (bridge, (), ".env.example", {}),
+            (bridge_custom, (), "/dev/null", overrides),
+            (host_default, ("compose.host.yaml",), "/dev/null", {}),
+            (host, ("compose.host.yaml",), "/dev/null", {**overrides, "RDPTERMINAL_GUACD_LOOPBACK_PORT": "14823"}),
+        ):
+            with self.subTest(extra_files=extra_files, env_file=env_file, settings=settings):
+                registry = config("compose.release.yaml", *extra_files, env_file=env_file, **settings)
+                expected = dict(source["rdpterminal"])
+                del expected["build"]
+                del expected["pull_policy"]
+                expected["image"] = f"theonlywisejedi/rdpterminal:{__version__}"
+                self.assertEqual(registry, {**source, "rdpterminal": expected})
+
+        release_custom_data = config("compose.release.yaml", RDPTERMINAL_DATA_DIR="./other-data")
+        self.assertEqual(Path(release_custom_data["rdpterminal"]["volumes"][0]["source"]), ROOT / "other-data")

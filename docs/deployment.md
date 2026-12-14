@@ -2,7 +2,7 @@
 
 ## HTTPS and trusted access
 
-The default Docker bridge configuration publishes the web port on all IPv4 interfaces. Use direct HTTP only on a trusted or restricted network. For remote access, use an HTTPS reverse proxy and enable `RDPTERMINAL_SECURE_COOKIE=1` so the browser sends the session cookie over HTTPS. Keep the upstream HTTP endpoint private and keep guacd off public networks. See the RDPTerminal README for proxy and Docker settings.
+The default Docker bridge configuration publishes the web port on all IPv4 interfaces. Use direct HTTP only on a trusted or restricted network. For remote access, use an HTTPS reverse proxy and enable `RDPTERMINAL_SECURE_COOKIE=1` so the browser sends the session cookie over HTTPS. Keep the upstream HTTP endpoint private and keep guacd off public networks. See the RDPTerminal README for Docker Hub installation, proxy settings and upgrades.
 
 ## Certificate verification
 
@@ -24,4 +24,4 @@ Open **Log** and click **Refresh** to check recent RDPTerminal activity.
 
 ## Wake-on-LAN in Docker
 
-If the packet is sent but the machine stays off, start with the [Wake-on-LAN settings](machines.md#wake-on-lan). A broadcast sent from Docker's bridge may never reach the physical LAN. The optional Linux host-network configuration can send broadcasts from the Docker host's network. It still depends on the target and network allowing Wake-on-LAN. See the README for the Compose override.
+If the packet is sent but the machine stays off, start with the [Wake-on-LAN settings](machines.md#wake-on-lan). A broadcast sent from Docker's bridge may never reach the physical LAN. The optional Linux host-network configuration can send broadcasts from the Docker host's network. It still depends on the target and network allowing Wake-on-LAN. The same `compose.host.yaml` override works with `compose.release.yaml` and `docker-compose.yaml` and publishes guacd only on loopback.
