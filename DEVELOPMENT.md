@@ -8,6 +8,27 @@ Run `python -m unittest discover -v` with Python 3.12 and the runtime requiremen
 
 ## Local Compose build
 
+For a standard bridge-mode source build, clone or extract the source and work from the checkout containing `docker-compose.yaml`. Use a fresh development data directory and a free port, separate from any production installation. For example, create an optional `.env` with:
+
+```dotenv
+RDPTERMINAL_DATA_DIR=./dev-data
+RDPTERMINAL_PUBLISH_ADDRESS=127.0.0.1
+RDPTERMINAL_PUBLISH_PORT=13320
+```
+
+```sh
+mkdir -p dev-data
+sudo chown 1000:1000 dev-data
+sudo chmod 700 dev-data
+docker compose -p rdpterminal-dev -f docker-compose.yaml build
+docker compose -p rdpterminal-dev -f docker-compose.yaml run --rm --no-deps rdpterminal --init
+docker compose -p rdpterminal-dev -f docker-compose.yaml up -d --wait
+```
+
+Open `http://127.0.0.1:13320` on the Docker host. For source-build updates, keep the existing data and repeat the build and up commands; do not reinitialize an existing administrator password.
+
+### Optional host-network development
+
 The checkout builds a local image. Bridge mode publishes the web port on all IPv4 interfaces by default. Set `RDPTERMINAL_PUBLISH_ADDRESS=127.0.0.1` for an isolated local run. The example uses the optional Linux host-network override to exercise that mode. Use a unique Compose project name, a fresh bind directory writable by UID/GID 1000, and free app and guacd loopback ports. Create a separate `.env.dev` with these settings.
 
 ```dotenv
